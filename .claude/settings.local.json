@@ -11,7 +11,8 @@
       "Bash(grep -E \"\\\\.\\(ts|js\\)$\")",
       "Bash(npm test *)",
       "Bash(npm run *)",
-      "WebSearch"
+      "WebSearch",
+      "mcp__playwright__browser_run_code_unsafe"
     ]
   },
   "enableAllProjectMcpServers": true,

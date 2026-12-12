@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getFavoriteItems, getItemById, getItemsByCollection, getItemsByType } from "./items";
+import {
+  getAllItems,
+  getFavoriteItems,
+  getItemById,
+  getItemsByCollection,
+  getItemsByType,
+} from "./items";
 
 const mockFindFirst = vi.fn();
 const mockFindMany = vi.fn();
@@ -224,5 +230,44 @@ describe("getItemsByType", () => {
     const call = mockFindMany.mock.calls[0][0];
     expect(call.skip).toBe(15);
     expect(call.take).toBe(15);
+  });
+});
+
+describe("getAllItems", () => {
+  beforeEach(() => {
+    mockFindMany.mockReset();
+    mockCount.mockReset();
+    mockCount.mockResolvedValue(0);
+  });
+
+  it("scopes both the page query and the count to the given userId", async () => {
+    mockFindMany.mockResolvedValue([]);
+    await getAllItems("user-1");
+    expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "user-1" } }));
+    expect(mockCount).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "user-1" } }));
+  });
+
+  it("returns the items and total count from the query", async () => {
+    mockFindMany.mockResolvedValue([BASE_ITEM]);
+    mockCount.mockResolvedValue(1);
+    const result = await getAllItems("user-1");
+    expect(result).toEqual({ data: [BASE_ITEM], totalCount: 1 });
+  });
+
+  it("computes skip from the given page number", async () => {
+    mockFindMany.mockResolvedValue([]);
+    await getAllItems("user-1", 3);
+    const call = mockFindMany.mock.calls[0][0];
+    expect(call.skip).toBe(30);
+    expect(call.take).toBe(15);
+  });
+
+  it("orders by last used, newest first, with createdAt as a stable tie-breaker", async () => {
+    mockFindMany.mockResolvedValue([]);
+    await getAllItems("user-1");
+    expect(mockFindMany.mock.calls[0][0].orderBy).toEqual([
+      { lastUsedAt: { sort: "desc", nulls: "last" } },
+      { createdAt: "desc" },
+    ]);
   });
 });

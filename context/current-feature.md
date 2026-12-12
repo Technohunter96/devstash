@@ -715,3 +715,18 @@ Not Started
 - Playwright gotcha: mouse `click()` on the Sign in button silently did nothing in this page, while a programmatic `button.click()` submitted the form — a test-harness artifact, not an app bug
 - Known and left as-is: with Redis down, rate limiting is silently not enforced (fail open) — worth monitoring before launch; free Upstash databases are deleted after 14 days of inactivity
 - Tests: 4 new tests for `checkRateLimit` in `src/lib/rate-limit.test.ts` (under limit, over limit, Redis rejects, timeout); `npm run build && npm run lint && npm test` all pass in PowerShell (271 tests)
+
+### 2026-12-12 — UI Review Round 2 Completed
+
+- Live Playwright UI review (desktop 1440px + mobile 375px); findings fixed and re-verified with before/after screenshots (kept local, not committed)
+- `/register` now has the GitHub sign-up button — new shared `src/components/auth/oauth-section.tsx` (divider + GitHub button) used by the sign-in and register forms; `GitHubSignInButton` takes a `label` prop for its accessible name
+- Tag badge in `ItemCard` truncates with an ellipsis (text in its own `truncate` span) instead of clipping the start of the label — the cause was `justify-center` on an overflowing flex badge
+- `aria-label` added to the three sidebar toggle buttons; touch targets raised to at least 24px (collection options, both "View all" links, sidebar Collections toggle, mobile logo link) via padding + negative margin so layout does not shift
+- Sidebar "Collections" heading restyled to match "ITEM TYPES"
+- Auth navbar hides the button for the current page (Sign In on `/sign-in`, Get Started on `/register`) on desktop and in the mobile dropdown; Features/Pricing links are absolutely centered so they stay centered with a single button on the right
+- New `/items` ("All Items") page with `getAllItems(userId, page)` — fixes the dashboard Recent "View all" link that returned 404; createdAt tie-breaker keeps page boundaries stable; 4 new tests
+- `ItemCard` always reserves the tag row and the description line, so every card is 128px tall with or without tags (cost: ~30px of empty space at the bottom of untagged cards)
+- Mobile item drawer: Favorite / Pin / Copy / Edit are icon-only below `sm` (accessible names kept via `aria-label`), so all actions fit on one row
+- Deliberately unchanged: the "Snippet" type label under the card icon (useful where types are mixed) and the narrow `/settings` column (intended layout)
+- Test-environment note: in headless Playwright, `group-hover` effects only apply after a rendered frame, so a hover-revealed control can read as hidden until a screenshot is taken
+- `npm run build && npm run lint && npm test` pass in PowerShell (275 tests)

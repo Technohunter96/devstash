@@ -22,19 +22,23 @@ export function MarketingNavbar({ isAuthenticated }: MarketingNavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const isHome = pathname === "/";
+  // Hide the button that points at the page the visitor is already on
+  const showSignIn = pathname !== "/sign-in";
+  const showGetStarted = pathname !== "/register";
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
-    // Static content — same links and buttons on every page (homepage and auth pages alike), no
-    // route-based show/hide; floats over content via `fixed` (blur + opacity), not a scroll-reactive style
+    // Same links on every page (homepage and auth pages alike); only the Sign In / Get Started button
+    // matching the current page is hidden. Floats over content via `fixed` (blur + opacity), not a scroll-reactive style
     <nav className="fixed inset-x-0 top-0 z-50 bg-background/70 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3 sm:py-4">
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-3 sm:py-4">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold">
           <Logo textClassName="text-lg font-bold" />
         </Link>
 
-        <div className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
+        {/* Absolutely centered so the links stay in the middle even when the right side has one button instead of two */}
+        <div className="hidden items-center gap-8 text-sm text-muted-foreground md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
           <SectionLink id="features" isHome={isHome} className="hover:text-foreground">
             Features
           </SectionLink>
@@ -50,12 +54,16 @@ export function MarketingNavbar({ isAuthenticated }: MarketingNavbarProps) {
             </Link>
           ) : (
             <>
-              <Link href="/sign-in" className={cn(buttonVariants({ variant: "default" }), "px-6")}>
-                Sign In
-              </Link>
-              <Link href="/register" className={GET_STARTED_CLASSES}>
-                Get Started
-              </Link>
+              {showSignIn && (
+                <Link href="/sign-in" className={cn(buttonVariants({ variant: "default" }), "px-6")}>
+                  Sign In
+                </Link>
+              )}
+              {showGetStarted && (
+                <Link href="/register" className={GET_STARTED_CLASSES}>
+                  Get Started
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -101,20 +109,24 @@ export function MarketingNavbar({ isAuthenticated }: MarketingNavbarProps) {
               </Link>
             ) : (
               <>
-                <Link
-                  href="/sign-in"
-                  onClick={closeMobileMenu}
-                  className={cn(buttonVariants({ variant: "default", size: "sm" }), "w-full justify-center")}
-                >
-                  Sign In
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={closeMobileMenu}
-                  className={cn(GET_STARTED_CLASSES, "w-full")}
-                >
-                  Get Started
-                </Link>
+                {showSignIn && (
+                  <Link
+                    href="/sign-in"
+                    onClick={closeMobileMenu}
+                    className={cn(buttonVariants({ variant: "default", size: "sm" }), "w-full justify-center")}
+                  >
+                    Sign In
+                  </Link>
+                )}
+                {showGetStarted && (
+                  <Link
+                    href="/register"
+                    onClick={closeMobileMenu}
+                    className={cn(GET_STARTED_CLASSES, "w-full")}
+                  >
+                    Get Started
+                  </Link>
+                )}
               </>
             )}
           </div>

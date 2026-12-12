@@ -32,7 +32,8 @@ interface Item {
   tags?: { id: string; name: string }[];
 }
 
-// Tags stay on a single row so every card keeps the same height
+// Tags stay on a single row, and that row (plus the description line) is always reserved,
+// so cards with and without tags/description share one height
 const MAX_VISIBLE_TAGS = 3;
 
 export default function ItemCard({ item }: { item: Item }) {
@@ -87,23 +88,21 @@ export default function ItemCard({ item }: { item: Item }) {
               </span>
             )}
           </div>
-          {item.description && (
-            <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{item.description}</p>
-          )}
-          {item.tags && item.tags.length > 0 && (
-            <div className="flex flex-nowrap gap-1.5 mt-2.5 overflow-hidden">
-              {item.tags.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
-                <Badge key={tag.id} variant="secondary" className="shrink-0 max-w-28 truncate">
-                  {tag.name}
-                </Badge>
-              ))}
-              {item.tags.length > MAX_VISIBLE_TAGS && (
-                <Badge variant="secondary" className="shrink-0">
-                  +{item.tags.length - MAX_VISIBLE_TAGS}
-                </Badge>
-              )}
-            </div>
-          )}
+          <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5 min-h-4">{item.description}</p>
+          <div className="flex flex-nowrap gap-1.5 mt-2.5 h-5 overflow-hidden">
+            {item.tags?.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
+              // Text sits in its own span: `truncate` on the flex badge itself can't ellipsize,
+              // and the badge's justify-center would clip the start of an overflowing label
+              <Badge key={tag.id} variant="secondary" className="shrink-0 max-w-28">
+                <span className="truncate">{tag.name}</span>
+              </Badge>
+            ))}
+            {item.tags && item.tags.length > MAX_VISIBLE_TAGS && (
+              <Badge variant="secondary" className="shrink-0">
+                +{item.tags.length - MAX_VISIBLE_TAGS}
+              </Badge>
+            )}
+          </div>
         </div>
       </CardContent>
       <Button

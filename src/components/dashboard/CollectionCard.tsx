@@ -73,7 +73,7 @@ export default function CollectionCard({ collection }: CollectionCardProps) {
               <DropdownMenu>
                 <DropdownMenuTrigger
                   onClick={(e) => e.stopPropagation()}
-                  className="cursor-pointer p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-muted transition-opacity focus-visible:opacity-100"
+                  className="cursor-pointer p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-muted transition-opacity focus-visible:opacity-100"
                   aria-label="Collection options"
                 >
                   <MoreHorizontal className="w-4 h-4 text-muted-foreground" />

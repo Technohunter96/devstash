@@ -332,36 +332,52 @@ function ItemDrawerBody({
                 size="sm"
                 onClick={handleToggleFavorite}
                 disabled={isTogglingFavorite}
+                aria-label={item.isFavorite ? "Favorited" : "Favorite"}
                 className={cn(
-                  "cursor-pointer",
+                  "cursor-pointer max-sm:px-2",
                   item.isFavorite &&
                     "border-yellow-400/40 text-yellow-400 hover:text-yellow-300 dark:bg-yellow-400/10",
                 )}
               >
                 <Star className={cn(item.isFavorite && "fill-yellow-400 text-yellow-400")} />
-                {item.isFavorite ? "Favorited" : "Favorite"}
+                {/* Labels collapse to icons on mobile so all actions fit one row; aria-label keeps the name */}
+                <span className="hidden sm:inline">{item.isFavorite ? "Favorited" : "Favorite"}</span>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleTogglePin}
                 disabled={isTogglingPin}
+                aria-label={item.isPinned ? "Pinned" : "Pin"}
                 className={cn(
-                  "cursor-pointer",
+                  "cursor-pointer max-sm:px-2",
                   item.isPinned &&
                     "border-blue-400/40 text-blue-400 hover:text-blue-300 dark:bg-blue-400/10",
                 )}
               >
                 <Pin className={cn(item.isPinned && "fill-blue-400 text-blue-400")} />
-                {item.isPinned ? "Pinned" : "Pin"}
+                <span className="hidden sm:inline">{item.isPinned ? "Pinned" : "Pin"}</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={handleCopy} disabled={!copyableContent}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopy}
+                disabled={!copyableContent}
+                aria-label={copied ? "Copied" : "Copy"}
+                className="max-sm:px-2"
+              >
                 {copied ? <Check className="text-green-500" /> : <Copy />}
-                {copied ? "Copied" : "Copy"}
+                <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={handleEdit} className="cursor-pointer">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleEdit}
+                aria-label="Edit"
+                className="cursor-pointer max-sm:px-2"
+              >
                 <Pencil />
-                Edit
+                <span className="hidden sm:inline">Edit</span>
               </Button>
             </div>
             <Button
