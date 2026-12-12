@@ -730,3 +730,13 @@ Not Started
 - Deliberately unchanged: the "Snippet" type label under the card icon (useful where types are mixed) and the narrow `/settings` column (intended layout)
 - Test-environment note: in headless Playwright, `group-hover` effects only apply after a rendered frame, so a hover-revealed control can read as hidden until a screenshot is taken
 - `npm run build && npm run lint && npm test` pass in PowerShell (275 tests)
+
+### 2026-12-12 — Actions Schema Deduplication Completed
+
+- Ran the `refactor-scanner` agent over `src/actions/`; implemented only the findings worth the churn
+- Created `src/lib/schemas/common.ts` with the shared `nullableTrimmed` Zod fragment (trimmed, empty/missing → `null`), replacing 8 copies of the same transform in `items.ts` and `collections.ts`
+- `items.ts` — `ItemFieldsSchema` holds the 7 fields shared by create and update; `CreateItemSchema` extends it with `typeName` and the file fields, `UpdateItemSchema` reuses it directly
+- `collections.ts` — `CollectionFieldsSchema` replaces two byte-identical create/update schemas
+- No behavior change; no new tests needed, the existing action tests cover validation
+- Deliberately skipped as not worth the churn: `ActionError` type alias, merging identical result types, AI error string constant, `sessionFor` test helper, auth guard and toggle action helpers (the last two were already rejected earlier — they would weaken the discriminated unions)
+- `npm run build && npm run lint && npm test` pass in PowerShell (275 tests)
