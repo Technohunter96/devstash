@@ -10,12 +10,15 @@ import {
   countUserCollections,
 } from "@/lib/db/collections";
 import { canCreateCollection } from "@/lib/usage-limits";
+import { nullableTrimmed } from "@/lib/schemas/common";
 import type { DashboardCollection } from "@/lib/db/collections";
 
-const CreateCollectionSchema = z.object({
+const CollectionFieldsSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
-  description: z.string().trim().nullable().optional().transform((v) => v?.trim() || null),
+  description: nullableTrimmed,
 });
+
+const CreateCollectionSchema = CollectionFieldsSchema;
 
 type CreateCollectionResult =
   | { success: true; data: DashboardCollection }
@@ -48,10 +51,7 @@ export async function createCollection(formData: unknown): Promise<CreateCollect
   return { success: true, data: collection };
 }
 
-const UpdateCollectionSchema = z.object({
-  name: z.string().trim().min(1, "Name is required"),
-  description: z.string().trim().nullable().optional().transform((v) => v?.trim() || null),
-});
+const UpdateCollectionSchema = CollectionFieldsSchema;
 
 type UpdateCollectionResult =
   | { success: true; data: DashboardCollection }

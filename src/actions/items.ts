@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/items";
 import { canCreateItem, canUploadFileType } from "@/lib/usage-limits";
 import { deleteFromR2 } from "@/lib/r2";
+import { nullableTrimmed } from "@/lib/schemas/common";
 import type { ItemDetail } from "@/lib/db/items";
 
 // All item types that can be created — File/Image are gated to Pro in createItem
@@ -25,39 +26,29 @@ const CREATABLE_TYPE_NAMES = [
   "Image",
 ] as const;
 
-const CreateItemSchema = z.object({
-  typeName: z.enum(CREATABLE_TYPE_NAMES),
+// Fields shared by create and update
+const ItemFieldsSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
-  description: z
-    .string()
-    .trim()
-    .nullable()
-    .optional()
-    .transform((v) => v?.trim() || null),
+  description: nullableTrimmed,
   content: z
     .string()
     .nullable()
     .optional()
     .transform((v) => v || null),
-  url: z
-    .string()
-    .nullable()
-    .optional()
-    .transform((v) => v?.trim() || null)
-    .refine((v) => v === null || z.string().url().safeParse(v).success, {
-      message: "Invalid URL",
-    }),
-  language: z
-    .string()
-    .trim()
-    .nullable()
-    .optional()
-    .transform((v) => v?.trim() || null),
+  url: nullableTrimmed.refine((v) => v === null || z.string().url().safeParse(v).success, {
+    message: "Invalid URL",
+  }),
+  language: nullableTrimmed,
+  // filter out empty strings instead of rejecting them
   tags: z
     .array(z.string().trim())
     .transform((arr) => arr.filter(Boolean))
     .default([]),
   collectionIds: z.array(z.string()).default([]),
+});
+
+const CreateItemSchema = ItemFieldsSchema.extend({
+  typeName: z.enum(CREATABLE_TYPE_NAMES),
   // File/Image upload fields — populated after R2 upload completes
   fileUrl: z.string().url().nullable().optional(),
   fileName: z.string().nullable().optional(),
@@ -108,40 +99,7 @@ export async function createItem(formData: unknown): Promise<CreateItemResult> {
   return { success: true, data: item };
 }
 
-const UpdateItemSchema = z.object({
-  title: z.string().trim().min(1, "Title is required"),
-  description: z
-    .string()
-    .trim()
-    .nullable()
-    .optional()
-    .transform((v) => v?.trim() || null),
-  content: z
-    .string()
-    .nullable()
-    .optional()
-    .transform((v) => v || null),
-  url: z
-    .string()
-    .nullable()
-    .optional()
-    .transform((v) => v?.trim() || null)
-    .refine((v) => v === null || z.string().url().safeParse(v).success, {
-      message: "Invalid URL",
-    }),
-  language: z
-    .string()
-    .trim()
-    .nullable()
-    .optional()
-    .transform((v) => v?.trim() || null),
-  // filter out empty strings instead of rejecting them
-  tags: z
-    .array(z.string().trim())
-    .transform((arr) => arr.filter(Boolean))
-    .default([]),
-  collectionIds: z.array(z.string()).default([]),
-});
+const UpdateItemSchema = ItemFieldsSchema;
 
 type UpdateItemResult =
   | { success: true; data: ItemDetail }
