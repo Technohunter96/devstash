@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { timeAgo, cn, parsePage } from "./utils";
+import { timeAgo, cn, parsePage, formatDate } from "./utils";
 
 describe("cn", () => {
   it("merges class names", () => {
@@ -48,6 +48,23 @@ describe("timeAgo", () => {
   it("returns 1 minute boundary correctly", () => {
     const date = new Date("2025-01-01T11:59:00Z");
     expect(timeAgo(date)).toBe("1m ago");
+  });
+});
+
+describe("formatDate", () => {
+  // Noon UTC keeps the calendar day stable in every timezone
+  const date = new Date("2026-03-05T12:00:00Z");
+
+  it("uses an abbreviated month by default", () => {
+    expect(formatDate(date)).toBe("Mar 5, 2026");
+  });
+
+  it("uses the full month name when requested", () => {
+    expect(formatDate(date, "long")).toBe("March 5, 2026");
+  });
+
+  it("accepts an ISO string", () => {
+    expect(formatDate("2026-03-05T12:00:00Z")).toBe("Mar 5, 2026");
   });
 });
 

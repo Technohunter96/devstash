@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { ImageIcon, Star, Pin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFavoriteToggle } from "@/lib/hooks/use-favorite-toggle";
 import { useItemDrawer } from "./ItemDrawerProvider";
 import { toggleItemFavorite } from "@/actions/items";
 
@@ -17,19 +15,12 @@ interface ImageItem {
 }
 
 export default function ImageCard({ item }: { item: ImageItem }) {
-  const router = useRouter();
   const { open } = useItemDrawer();
-  const [isFavorite, setIsFavorite] = useState(item.isFavorite);
+  const { isFavorite, toggle } = useFavoriteToggle(toggleItemFavorite, item.id, item.isFavorite);
 
-  const handleToggleFavorite = async (e: React.MouseEvent) => {
+  const handleToggleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const result = await toggleItemFavorite(item.id);
-    if (!result.success) {
-      toast.error(result.error);
-      return;
-    }
-    setIsFavorite(result.isFavorite);
-    router.refresh();
+    toggle();
   };
 
   return (

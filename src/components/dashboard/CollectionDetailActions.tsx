@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Pencil, Trash2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useFavoriteToggle } from "@/lib/hooks/use-favorite-toggle";
 import CollectionEditDialog from "@/components/dashboard/CollectionEditDialog";
 import CollectionDeleteDialog from "@/components/dashboard/CollectionDeleteDialog";
 import { toggleCollectionFavorite } from "@/actions/collections";
@@ -22,25 +22,11 @@ export default function CollectionDetailActions({ collection }: CollectionDetail
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(collection.isFavorite);
-  const [isToggling, setIsToggling] = useState(false);
-
-  const handleToggleFavorite = async () => {
-    setIsToggling(true);
-    try {
-      const result = await toggleCollectionFavorite(collection.id);
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      setIsFavorite(result.isFavorite);
-      router.refresh();
-    } catch {
-      toast.error("Failed to update favorite");
-    } finally {
-      setIsToggling(false);
-    }
-  };
+  const { isFavorite, isToggling, toggle: handleToggleFavorite } = useFavoriteToggle(
+    toggleCollectionFavorite,
+    collection.id,
+    collection.isFavorite,
+  );
 
   return (
     <>

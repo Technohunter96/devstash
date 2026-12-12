@@ -25,7 +25,7 @@ import SuggestTags from "./SuggestTags";
 import SuggestDescription from "./SuggestDescription";
 import { parseTagString } from "@/lib/ai/tags";
 import TagInput from "./TagInput";
-import { cn, formatBytes, extractActionError } from "@/lib/utils";
+import { cn, formatBytes, formatDate, extractActionError } from "@/lib/utils";
 import { ICON_MAP } from "@/lib/constants/icon-map";
 import { CONTENT_TYPES, LANGUAGE_TYPES, CODE_TYPES, MARKDOWN_TYPES, FILE_TYPES } from "@/lib/constants/item-types";
 import { updateItem, deleteItem, toggleItemFavorite, toggleItemPin } from "@/actions/items";
@@ -654,11 +654,11 @@ function ItemDrawerBody({
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Created</span>
-                <span>{new Date(item.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</span>
+                <span>{formatDate(item.createdAt, "long")}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Updated</span>
-                <span>{new Date(item.updatedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</span>
+                <span>{formatDate(item.updatedAt, "long")}</span>
               </div>
             </div>
           </section>
