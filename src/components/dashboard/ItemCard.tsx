@@ -1,8 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Star, Pin, Copy, Check, File } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +8,7 @@ import { cn, timeAgo } from "@/lib/utils";
 import { ICON_MAP } from "@/lib/constants/icon-map";
 import { useItemDrawer } from "./ItemDrawerProvider";
 import { useCopyToClipboard } from "@/lib/hooks/use-copy-to-clipboard";
+import { useFavoriteToggle } from "@/lib/hooks/use-favorite-toggle";
 import { toggleItemFavorite } from "@/actions/items";
 
 interface Item {
@@ -37,10 +35,9 @@ interface Item {
 const MAX_VISIBLE_TAGS = 3;
 
 export default function ItemCard({ item }: { item: Item }) {
-  const router = useRouter();
   const { copied, copy } = useCopyToClipboard();
   const { open } = useItemDrawer();
-  const [isFavorite, setIsFavorite] = useState(item.isFavorite);
+  const { isFavorite, toggle } = useFavoriteToggle(toggleItemFavorite, item.id, item.isFavorite);
   const Icon = ICON_MAP[item.itemType.icon] ?? File;
   const copyableContent = item.content ?? item.url;
 
@@ -49,15 +46,9 @@ export default function ItemCard({ item }: { item: Item }) {
     if (copyableContent) copy(copyableContent);
   };
 
-  const handleToggleFavorite = async (e: React.MouseEvent) => {
+  const handleToggleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const result = await toggleItemFavorite(item.id);
-    if (!result.success) {
-      toast.error(result.error);
-      return;
-    }
-    setIsFavorite(result.isFavorite);
-    router.refresh();
+    toggle();
   };
 
   return (

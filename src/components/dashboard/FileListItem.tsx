@@ -2,7 +2,7 @@
 
 import { Download, FileText, FileImage, FileCode, FileArchive, File } from "lucide-react";
 import { useItemDrawer } from "./ItemDrawerProvider";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes, formatDate } from "@/lib/utils";
 
 interface FileItem {
   id: string;
@@ -31,20 +31,8 @@ function FileTypeIcon({ fileName }: { fileName: string | null }) {
   return <File className="w-5 h-5 text-muted-foreground" />;
 }
 
-function formatDate(date: Date): string {
-  return new Date(date).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 export default function FileListItem({ item }: { item: FileItem }) {
   const { open } = useItemDrawer();
-
-  const handleDownload = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
 
   return (
     <div
@@ -78,7 +66,8 @@ export default function FileListItem({ item }: { item: FileItem }) {
         download
         aria-label="Download file"
         className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
-        onClick={handleDownload}
+        // Download must not also open the drawer
+        onClick={(e) => e.stopPropagation()}
       >
         <Download className="w-4 h-4" />
       </a>

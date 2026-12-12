@@ -22,6 +22,11 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Accepts Date | string because dates arrive as strings once they cross the server/client boundary
+export function formatDate(date: Date | string, month: "short" | "long" = "short"): string {
+  return new Date(date).toLocaleDateString("en-US", { year: "numeric", month, day: "numeric" });
+}
+
 // Flattens a server action error union into a single displayable string
 export function extractActionError(error: string | Record<string, string[]>): string {
   return typeof error === "string"

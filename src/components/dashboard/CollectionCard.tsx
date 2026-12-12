@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { File, Star, FolderOpen, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -13,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ICON_MAP } from "@/lib/constants/icon-map";
+import { useFavoriteToggle } from "@/lib/hooks/use-favorite-toggle";
 import CollectionEditDialog from "@/components/dashboard/CollectionEditDialog";
 import CollectionDeleteDialog from "@/components/dashboard/CollectionDeleteDialog";
 import { toggleCollectionFavorite } from "@/actions/collections";
@@ -39,17 +39,11 @@ export default function CollectionCard({ collection }: CollectionCardProps) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(collection.isFavorite);
-
-  const handleToggleFavorite = async () => {
-    const result = await toggleCollectionFavorite(collection.id);
-    if (!result.success) {
-      toast.error(result.error);
-      return;
-    }
-    setIsFavorite(result.isFavorite);
-    router.refresh();
-  };
+  const { isFavorite, toggle: handleToggleFavorite } = useFavoriteToggle(
+    toggleCollectionFavorite,
+    collection.id,
+    collection.isFavorite,
+  );
 
   return (
     <>

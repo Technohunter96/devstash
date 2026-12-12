@@ -12,17 +12,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ICON_MAP } from "@/lib/constants/icon-map";
+import { formatDate } from "@/lib/utils";
 import { useItemDrawer } from "./ItemDrawerProvider";
 import type { DashboardItem } from "@/lib/db/items";
 import type { DashboardCollection } from "@/lib/db/collections";
-
-function formatDate(date: Date): string {
-  return new Date(date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
 
 type SortOption = "date" | "name" | "type";
 

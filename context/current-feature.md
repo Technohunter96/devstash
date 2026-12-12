@@ -740,3 +740,14 @@ Not Started
 - No behavior change; no new tests needed, the existing action tests cover validation
 - Deliberately skipped as not worth the churn: `ActionError` type alias, merging identical result types, AI error string constant, `sessionFor` test helper, auth guard and toggle action helpers (the last two were already rejected earlier — they would weaken the discriminated unions)
 - `npm run build && npm run lint && npm test` pass in PowerShell (275 tests)
+
+### 2026-12-12 — Components Dedupe — Shared Helpers Completed
+
+- Scanned `src/components/` for duplicated code and oversized components; this is step 1 of the resulting refactor plan (later steps listed below)
+- `formatDate(date, month = "short")` added to `src/lib/utils.ts` (accepts `Date | string`); replaces the local copies in `FavoritesList` and `FileListItem` and two inline `toLocaleDateString` calls in `ItemDrawer` (which uses `"long"`)
+- Created `src/lib/hooks/use-favorite-toggle.ts` — `useFavoriteToggle(action, id, initial)` returns `{ isFavorite, isToggling, toggle }`; used by `ItemCard`, `ImageCard`, `CollectionCard` and `CollectionDetailActions`, replacing four copies of the same toggle + `router.refresh()` + toast logic
+- Created `src/components/dashboard/ConfirmDeleteDialog.tsx` — shared layout, footer and spinner for destructive confirmations; `ItemDeleteDialog` and `CollectionDeleteDialog` are now thin wrappers that only pass texts
+- Small behavior changes: collection delete has `try/catch/finally` (previously a thrown error left the button stuck on "Deleting…"); the collection delete dialog now matches the item delete dialog's look; a failed collection delete keeps the dialog open; image/collection cards now toast "Failed to update favorite" on a thrown error
+- Removed the empty `handleDownload` in `FileListItem` in favor of an inline `stopPropagation`
+- Remaining plan from the scan (not done): shared `ItemFormFields` for `ItemDrawer` edit mode and `NewItemDialog`; split `ItemDrawer`/`Sidebar`/`AccountActionsCard`/`FileUpload`; `BillingIntervalToggle` and shared plan card; `EditorWindowBar` + `ProAiButton`; `AiSuggestButton` for `SuggestTags`/`SuggestDescription`; `SectionHeader`; `withAlpha` color helper
+- Tests: 3 new tests for `formatDate` in `utils.test.ts`; `npm run build && npm run lint && npm test` all pass in PowerShell (278 tests); not verified manually in the browser
