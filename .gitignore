@@ -13,6 +13,7 @@
 # testing
 /coverage
 .playwright-mcp
+context/screenshots/ui-review*
 
 # next.js
 /.next/

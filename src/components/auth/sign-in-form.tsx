@@ -3,14 +3,13 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { signInWithGitHub } from "@/actions/auth";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PasswordInput from "@/components/ui/password-input";
-import GitHubSignInButton from "@/components/auth/github-sign-in-button";
+import OAuthSection from "@/components/auth/oauth-section";
 import { RATE_LIMITED_CODE_PREFIX } from "@/lib/constants/auth";
 import { formatRetryTime } from "@/lib/retry-time";
 
@@ -102,20 +101,7 @@ const [email, setEmail] = useState("");
         </Button>
       </form>
 
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">or</span>
-        </div>
-      </div>
-
-      <div className="flex justify-center">
-        <form action={signInWithGitHub}>
-          <GitHubSignInButton />
-        </form>
-      </div>
+      <OAuthSection label="Sign in with GitHub" />
 
       <p className="text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}

@@ -20,11 +20,13 @@ export default function TopBar({ onMenuToggle }: TopBarProps) {
       <div className="flex items-center gap-2 sm:w-48 shrink-0">
         <button
           onClick={onMenuToggle}
+          aria-label="Open menu"
           className="md:hidden flex items-center justify-center size-7 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         >
           <Menu className="size-5" />
         </button>
-        <Link href="/" className="flex items-center gap-2 cursor-pointer">
+        {/* -m-1 p-1 grows the hit area to 24px+ (the logo mark alone is 20px) without moving the layout */}
+        <Link href="/" className="flex items-center gap-2 cursor-pointer -m-1 p-1">
           <Logo textClassName="text-base hidden sm:inline" />
         </Link>
       </div>

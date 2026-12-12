@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PasswordInput from "@/components/ui/password-input";
+import OAuthSection from "@/components/auth/oauth-section";
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -93,6 +94,8 @@ export default function RegisterForm() {
           {loading ? "Creating account..." : "Create account"}
         </Button>
       </form>
+
+      <OAuthSection label="Sign up with GitHub" />
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}

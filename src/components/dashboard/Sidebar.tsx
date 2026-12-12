@@ -73,6 +73,7 @@ export default function Sidebar({
           <div className={isCollapsed ? "w-full flex justify-center" : ""}>
             <button
               onClick={onToggleCollapse}
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               className="hidden md:flex items-center justify-center size-7 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               {isCollapsed ? (
@@ -83,6 +84,7 @@ export default function Sidebar({
             </button>
             <button
               onClick={onClose}
+              aria-label="Close menu"
               className="md:hidden flex items-center justify-center size-7 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <X className="size-4" />
@@ -180,7 +182,8 @@ export default function Sidebar({
               {/* Section title — collapsible */}
               <button
                 onClick={() => setCollectionsOpen((v) => !v)}
-                className="w-full flex items-center gap-1 px-1 py-0.5 mb-1 hover:text-foreground transition-colors"
+                aria-expanded={collectionsOpen}
+                className="group w-full min-h-6 flex items-center gap-1 px-1 py-1 mb-1 transition-colors"
               >
                 <ChevronDown
                   className={[
@@ -188,7 +191,9 @@ export default function Sidebar({
                     collectionsOpen ? "" : "-rotate-90",
                   ].join(" ")}
                 />
-                <span className="text-xs font-semibold text-foreground">Collections</span>
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground group-hover:text-foreground transition-colors">
+                  Collections
+                </span>
               </button>
 
               {collectionsOpen && (

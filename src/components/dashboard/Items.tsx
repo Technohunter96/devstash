@@ -19,7 +19,7 @@ export default function Items({ items }: ItemsProps) {
         </div>
         <Link
           href="/items"
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          className="text-xs text-muted-foreground hover:text-foreground transition-colors -m-1.5 p-1.5"
         >
           View all
         </Link>

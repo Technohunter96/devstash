@@ -110,6 +110,23 @@ export async function getItemsByType(
   return { data, totalCount };
 }
 
+// Paginated list of every item the user owns, most recently used first (target of the dashboard "View all" link).
+// createdAt is a tie-breaker so page boundaries stay stable when lastUsedAt values collide
+export async function getAllItems(userId: string, page = 1): Promise<PaginatedResult<DashboardItem>> {
+  const where = { userId };
+  const [data, totalCount] = await Promise.all([
+    prisma.item.findMany({
+      where,
+      orderBy: [{ lastUsedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+      skip: (page - 1) * ITEMS_PER_PAGE,
+      take: ITEMS_PER_PAGE,
+      select: itemSelect,
+    }),
+    prisma.item.count({ where }),
+  ]);
+  return { data, totalCount };
+}
+
 // Paginated items within a collection — same skip/take + count pattern as getItemsByType
 export async function getItemsByCollection(
   userId: string,
