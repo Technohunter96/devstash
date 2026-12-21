@@ -7,19 +7,15 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn, extractActionError } from "@/lib/utils";
-import { CONTENT_TYPES, LANGUAGE_TYPES, CODE_TYPES, MARKDOWN_TYPES, FILE_TYPES } from "@/lib/constants/item-types";
+import { FILE_TYPES } from "@/lib/constants/item-types";
 import { ICON_MAP, ITEM_TYPE_COLORS } from "@/lib/constants/icon-map";
 import { createItem } from "@/actions/items";
 import { useIsPro } from "./ProProvider";
-import CodeEditor from "./CodeEditor";
-import LanguageSelect from "./LanguageSelect";
-import MarkdownEditor from "./MarkdownEditor";
-import FileUpload, { type UploadResult } from "./FileUpload";
-import CollectionMultiSelect from "./CollectionMultiSelect";
-import SuggestTags from "./SuggestTags";
-import SuggestDescription from "./SuggestDescription";
+import ItemFormFields from "./ItemFormFields";
+import FormField, { INPUT_CLASS } from "./FormField";
+import type { UploadResult } from "./FileUpload";
 import { parseTagString } from "@/lib/ai/tags";
-import TagInput from "./TagInput";
+import type { ItemFormValues } from "@/types/item-form";
 
 // All creatable item types — File/Image are greyed out for non-Pro users
 const CREATABLE_TYPES = [
@@ -34,15 +30,8 @@ const CREATABLE_TYPES = [
 
 export type TypeName = (typeof CREATABLE_TYPES)[number]["name"];
 
-interface FormState {
+interface FormState extends ItemFormValues {
   typeName: TypeName;
-  title: string;
-  description: string;
-  content: string;
-  url: string;
-  language: string;
-  tags: string;
-  collectionIds: string[];
 }
 
 const DEFAULT_STATE: FormState = {
@@ -80,23 +69,13 @@ export function NewItemDialogContent({
   const [uploadedFile, setUploadedFile] = useState<UploadResult | null>(null);
 
   const selectedType = CREATABLE_TYPES.find((t) => t.name === form.typeName)!;
-  const showContent = CONTENT_TYPES.includes(form.typeName);
-  const showLanguage = LANGUAGE_TYPES.includes(form.typeName);
   const showUrl = form.typeName === "Link";
-  const isCodeType = CODE_TYPES.includes(form.typeName);
-  const isMarkdownType = MARKDOWN_TYPES.includes(form.typeName);
   const isFileType = FILE_TYPES.includes(form.typeName);
   // File/Image require an uploaded file; Link requires a URL; others just need a title
   const canSave =
     form.title.trim().length > 0 &&
     (!showUrl || form.url.trim().length > 0) &&
     (!isFileType || uploadedFile !== null);
-
-  const field = (key: keyof FormState) => ({
-    value: form[key] as string,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setForm((s) => ({ ...s, [key]: e.target.value })),
-  });
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange(next);
@@ -189,132 +168,24 @@ export function NewItemDialogContent({
             })}
           </div>
 
-          {/* Title */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">
-              Title <span className="text-destructive">*</span>
-            </label>
+          <FormField label="Title" required>
             <input
-              className="w-full bg-transparent text-sm outline-none border border-border rounded-md px-3 py-2 focus:border-primary"
+              className={INPUT_CLASS}
               placeholder={`${selectedType.name} title`}
-              {...field("title")}
+              value={form.title}
+              onChange={(e) => setForm((s) => ({ ...s, title: e.target.value }))}
               autoFocus
             />
-          </div>
+          </FormField>
 
-          {/* Description */}
-          <div className="space-y-1.5">
-            <div className="flex h-6 items-center justify-between">
-              <label className="text-xs font-medium text-muted-foreground">Description</label>
-              <SuggestDescription
-                title={form.title}
-                content={form.content}
-                url={form.url}
-                fileName={uploadedFile?.fileName ?? ""}
-                language={form.language}
-                typeName={form.typeName}
-                tags={form.tags}
-                onDescriptionChange={(description) => setForm((s) => ({ ...s, description }))}
-              />
-            </div>
-            <textarea
-              className="w-full bg-transparent text-sm leading-relaxed outline-none border border-border rounded-md px-3 py-2 focus:border-primary resize-none"
-              placeholder="Optional description"
-              {...field("description")}
-              rows={2}
-            />
-          </div>
-
-          {/* Language — above content so highlighting follows the selection */}
-          {showLanguage && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Language</label>
-              <div>
-                <LanguageSelect
-                  value={form.language}
-                  onChange={(val) => setForm((s) => ({ ...s, language: val }))}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Content */}
-          {showContent && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Content</label>
-              {isCodeType && (
-                <CodeEditor
-                  value={form.content}
-                  language={form.language || undefined}
-                  onChange={(val) => setForm((s) => ({ ...s, content: val }))}
-                />
-              )}
-              {isMarkdownType && (
-                <MarkdownEditor
-                  value={form.content}
-                  onChange={(val) => setForm((s) => ({ ...s, content: val }))}
-                />
-              )}
-            </div>
-          )}
-
-          {/* File upload for File/Image types */}
-          {isFileType && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                {form.typeName === "Image" ? "Image" : "File"}{" "}
-                <span className="text-destructive">*</span>
-              </label>
-              <FileUpload
-                typeName={form.typeName as "File" | "Image"}
-                value={uploadedFile}
-                onChange={setUploadedFile}
-              />
-            </div>
-          )}
-
-          {/* URL */}
-          {showUrl && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                URL <span className="text-destructive">*</span>
-              </label>
-              <input
-                className="w-full bg-transparent text-sm outline-none border border-border rounded-md px-3 py-2 focus:border-primary"
-                placeholder="https://…"
-                type="url"
-                {...field("url")}
-              />
-            </div>
-          )}
-
-          {/* Tags */}
-          <div className="space-y-1.5">
-            <div className="flex h-6 items-center justify-between">
-              <label className="text-xs font-medium text-muted-foreground">Tags</label>
-              <SuggestTags
-                title={form.title}
-                content={form.content}
-                language={form.language}
-                typeName={form.typeName}
-                tags={form.tags}
-                onTagsChange={(tags) => setForm((s) => ({ ...s, tags }))}
-              />
-            </div>
-            <TagInput
-              value={form.tags}
-              onChange={(tags) => setForm((s) => ({ ...s, tags }))}
-            />
-          </div>
-
-          {/* Collections */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Collections</label>
-            <CollectionMultiSelect
-              selectedIds={form.collectionIds}
-              onChange={(collectionIds) => setForm((s) => ({ ...s, collectionIds }))}
-            />
-          </div>
+          <ItemFormFields
+            typeName={form.typeName}
+            values={form}
+            onChange={(patch) => setForm((s) => ({ ...s, ...patch }))}
+            file={uploadedFile}
+            onFileChange={setUploadedFile}
+            markRequired
+          />
         </div>
 
         {/* Actions — outside the scroll area so they stay visible */}
