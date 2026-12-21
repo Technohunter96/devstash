@@ -777,3 +777,14 @@ Not Started
 - Intermediate Pro-only version (`canExportData`, 403 path, locked card) was implemented and then removed within the same branch; none of it is in the final code
 - Known and left as-is: payload is built in memory and returned as one response, so a very large Pro library could hit Vercel's non-streaming response size limit (~4.5 MB, verify in docs) — stream the JSON if that ever matters; without Redis the rate limit fails open; `docs/stripe-integration-plan.md` still lists export as "Not built" (historical)
 - Tests: 6 in `src/lib/export.test.ts`, 5 in `src/app/api/export/route.test.ts` (401 / 429 / per-user rate limit key / 200 headers + body / 500); `npm run build && npm run lint && npm test` all pass in PowerShell (289 tests); manual browser check of the Settings card and download not confirmed
+
+### 2026-12-21 — Verified Email Domain & Support Contact Completed
+
+- Verified `devstash.eu` in Resend (DKIM, SPF via `rsend`/`send` CNAMEs, DMARC records in Namecheap Advanced DNS); all three transactional emails now send from `DevStash <noreply@devstash.eu>` instead of the `onboarding@resend.dev` sandbox sender
+- Created `src/lib/constants/email.ts` — `EMAIL_FROM` and `SUPPORT_EMAIL` constants, single source for the sender and the public contact address
+- `support@devstash.eu` is a Namecheap Email Forwarding alias to the owner's inbox (free, receive-only); verified via public DNS that the `eforward1–5` MX records and SPF exist even though the Namecheap UI does not list the MX rows
+- Support contact added as a `mailto:` link to the footer of all three emails (`src/lib/email.ts`) and to `MarketingFooter`; deliberately no `Reply-To` header — replies to `noreply@` are not expected, the visible contact is the intended channel
+- Forwarded mail first landed in Gmail spam (forwarding breaks the original sender's SPF/DKIM alignment); mitigated with a Gmail filter "never send to spam" for `support@devstash.eu` — not a code issue
+- Production still needs `RESEND_API_KEY` and `APP_URL` in Vercel; `EMAIL_VERIFICATION_ENABLED=true` can be turned on now that the domain is verified
+- Not verified: a real verification/reset email sent from the new address
+- `npm run build && npm run lint && npm test` all pass in PowerShell (289 tests)
