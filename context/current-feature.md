@@ -751,3 +751,15 @@ Not Started
 - Removed the empty `handleDownload` in `FileListItem` in favor of an inline `stopPropagation`
 - Remaining plan from the scan (not done): shared `ItemFormFields` for `ItemDrawer` edit mode and `NewItemDialog`; split `ItemDrawer`/`Sidebar`/`AccountActionsCard`/`FileUpload`; `BillingIntervalToggle` and shared plan card; `EditorWindowBar` + `ProAiButton`; `AiSuggestButton` for `SuggestTags`/`SuggestDescription`; `SectionHeader`; `withAlpha` color helper
 - Tests: 3 new tests for `formatDate` in `utils.test.ts`; `npm run build && npm run lint && npm test` all pass in PowerShell (278 tests); not verified manually in the browser
+
+### 2026-12-21 — Shared Item Form Fields Completed
+
+- Step 2 of the components refactor plan: the field rendering that `ItemDrawer` (edit mode) and `NewItemDialog` each kept their own copy of now lives in one place
+- Created `src/components/dashboard/ItemFormFields.tsx` — renders description (with `SuggestDescription`), language, content editor (`CodeEditor`/`MarkdownEditor`), URL, file upload, tags (with `SuggestTags`) and collections; callers own their state and pass `values` + a partial-merge `onChange`
+- Created `src/components/dashboard/FormField.tsx` — label, optional required marker and optional right-aligned `action` slot; replaces the repeated `label` + `flex h-6 items-center justify-between` markup and the drawer's local `SectionLabel`; also exports the shared `INPUT_CLASS`
+- Created `src/types/item-form.ts` — one `ItemFormValues` type replaces the near-identical `EditState`/`FormState`
+- Differences kept as props, not forks: `markRequired` (dialog marks URL and File as required), `autoResizeDescription` (drawer grows the textarea, dialog uses `rows={2}`), `explain`/`optimize` (Explain/Optimize buttons in the drawer's editors only), `fileSlot` (drawer replaces the upload control with a read-only preview for non-Pro); the drawer still renders the title in its header and the dialog in its body
+- Visible change: the drawer edit mode adopts the dialog's spacing (`space-y-1.5` label-to-field gap, `px-3 py-2` inputs) instead of the old `SectionLabel` `mb-2`
+- `ItemDrawer.tsx` and `NewItemDialog.tsx` shrink by about 265 lines combined; `ItemDrawer` view mode is unchanged
+- Remaining plan from the scan (not done): split `ItemDrawer`/`Sidebar`/`AccountActionsCard`/`FileUpload`; `BillingIntervalToggle` and shared plan card; `EditorWindowBar` + `ProAiButton`; `AiSuggestButton`; `SectionHeader`; `withAlpha` color helper
+- `npm run build && npm run lint && npm test` all pass in PowerShell (278 tests); manual browser check of the 7 types, AI buttons as Pro/free and file replace not confirmed

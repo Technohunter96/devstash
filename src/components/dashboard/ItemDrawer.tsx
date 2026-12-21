@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useCopyToClipboard } from "@/lib/hooks/use-copy-to-clipboard";
 import { Star, Pin, Copy, Check, Pencil, Trash2, File, Folder, ExternalLink, X, Save, Download, FileIcon, Info } from "lucide-react";
 import {
@@ -15,22 +15,20 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import ItemDeleteDialog from "./ItemDeleteDialog";
 import CodeEditor from "./CodeEditor";
-import LanguageSelect from "./LanguageSelect";
 import MarkdownEditor from "./MarkdownEditor";
-import FileUpload, { type UploadResult } from "./FileUpload";
+import type { UploadResult } from "./FileUpload";
 import { useIsPro } from "./ProProvider";
-import CollectionMultiSelect from "./CollectionMultiSelect";
 import CollectionBadge from "./CollectionBadge";
-import SuggestTags from "./SuggestTags";
-import SuggestDescription from "./SuggestDescription";
+import ItemFormFields from "./ItemFormFields";
+import FormField from "./FormField";
 import { parseTagString } from "@/lib/ai/tags";
-import TagInput from "./TagInput";
 import { cn, formatBytes, formatDate, extractActionError } from "@/lib/utils";
 import { ICON_MAP } from "@/lib/constants/icon-map";
-import { CONTENT_TYPES, LANGUAGE_TYPES, CODE_TYPES, MARKDOWN_TYPES, FILE_TYPES } from "@/lib/constants/item-types";
+import { CODE_TYPES, MARKDOWN_TYPES, FILE_TYPES } from "@/lib/constants/item-types";
 import { updateItem, deleteItem, toggleItemFavorite, toggleItemPin } from "@/actions/items";
 import { toast } from "sonner";
 import type { ItemDetail } from "@/lib/db/items";
+import type { ItemFormValues } from "@/types/item-form";
 
 interface ItemDrawerProps {
   isOpen: boolean;
@@ -65,35 +63,7 @@ export default function ItemDrawer({
   );
 }
 
-// `action` sits on the same row as the label, so it never narrows the field below
-function SectionLabel({
-  children,
-  action,
-}: {
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  const label = <h3 className="text-xs font-medium text-muted-foreground">{children}</h3>;
-  if (!action) return <div className="mb-2">{label}</div>;
-  return (
-    <div className="mb-2 flex h-6 items-center justify-between">
-      {label}
-      {action}
-    </div>
-  );
-}
-
-interface EditState {
-  title: string;
-  description: string;
-  content: string;
-  url: string;
-  language: string;
-  tags: string; // comma-separated
-  collectionIds: string[];
-}
-
-function itemToEditState(item: ItemDetail): EditState {
+function itemToEditState(item: ItemDetail): ItemFormValues {
   return {
     title: item.title,
     description: item.description ?? "",
@@ -119,7 +89,7 @@ function ItemDrawerBody({
   const { copied, copy } = useCopyToClipboard();
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [editState, setEditState] = useState<EditState>(() => itemToEditState(item));
+  const [editState, setEditState] = useState<ItemFormValues>(() => itemToEditState(item));
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState(false);
@@ -128,18 +98,7 @@ function ItemDrawerBody({
   const [uploadedFile, setUploadedFile] = useState<UploadResult | null>(null);
   // Fullscreen image preview dialog
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    const el = descriptionRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [editState.description, isEditMode]);
-
-  const showContent = CONTENT_TYPES.includes(item.itemType.name);
-  const showLanguage = LANGUAGE_TYPES.includes(item.itemType.name);
-  const showUrl = item.contentType === "URL";
   const isCodeType = CODE_TYPES.includes(item.itemType.name);
   const isMarkdownType = MARKDOWN_TYPES.includes(item.itemType.name);
   const isFileType = FILE_TYPES.includes(item.itemType.name);
@@ -264,11 +223,61 @@ function ItemDrawerBody({
     }
   };
 
-  const field = (key: keyof EditState) => ({
-    value: editState[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setEditState((s) => ({ ...s, [key]: e.target.value })),
-  });
+  // Existing file shown until the user picks a replacement
+  const currentFile: UploadResult | null =
+    uploadedFile ??
+    (item.fileUrl
+      ? { fileUrl: item.fileUrl, fileName: item.fileName ?? "file", fileSize: item.fileSize ?? 0 }
+      : null);
+
+  // Image preview / file card with download — also shown in edit mode when uploads are locked for free users
+  const filePreview = item.fileUrl ? (
+    isImageType ? (
+      // Image preview with click-to-expand and download button
+      <div>
+        <div
+          className="overflow-hidden rounded-lg border border-border cursor-pointer"
+          onClick={() => setImagePreviewOpen(true)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={item.fileUrl} alt={item.title} className="w-full object-contain max-h-[400px]" />
+        </div>
+        <div className="flex justify-end">
+          <a
+            href={`/api/files/${item.id}`}
+            download
+            className="inline-flex items-center gap-1.5 mt-2 text-sm text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download
+          </a>
+        </div>
+      </div>
+    ) : (
+      // File info card with name, size, and download button
+      <div className="flex items-center gap-3 rounded-md border border-border p-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted">
+          <FileIcon className="h-5 w-5 text-muted-foreground" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{item.fileName}</p>
+          <p className="text-xs text-muted-foreground">
+            {item.fileSize ? formatBytes(item.fileSize) : "Unknown size"}
+          </p>
+        </div>
+        <a
+          href={`/api/files/${item.id}`}
+          download
+          className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm cursor-pointer hover:bg-muted transition-colors shrink-0"
+        >
+          <Download className="h-4 w-4" />
+          Download
+        </a>
+      </div>
+    )
+  ) : (
+    <p className="text-sm text-muted-foreground">No file attached</p>
+  );
 
   return (
     <>
@@ -285,7 +294,8 @@ function ItemDrawerBody({
               <input
                 className="w-full bg-transparent text-sm font-semibold outline-none border-b border-border focus:border-primary pb-0.5"
                 placeholder="Title"
-                {...field("title")}
+                value={editState.title}
+                onChange={(e) => setEditState((s) => ({ ...s, title: e.target.value }))}
               />
             ) : (
               <SheetTitle className="truncate">{item.title}</SheetTitle>
@@ -394,274 +404,116 @@ function ItemDrawerBody({
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
-        {/* Description */}
-        <section>
-          <SectionLabel
-            action={
-              isEditMode && (
-                <SuggestDescription
-                  title={editState.title}
-                  content={editState.content}
-                  url={editState.url}
-                  fileName={uploadedFile?.fileName ?? item.fileName ?? ""}
-                  language={editState.language}
-                  typeName={item.itemType.name}
-                  tags={editState.tags}
-                  onDescriptionChange={(description) => setEditState((s) => ({ ...s, description }))}
-                />
-              )
-            }
-          >
-            Description
-          </SectionLabel>
-          {isEditMode ? (
-            <textarea
-              ref={descriptionRef}
-              className="w-full bg-transparent text-sm leading-relaxed outline-none border border-border rounded-md p-2 focus:border-primary resize-none overflow-hidden min-h-[36px]"
-              placeholder="Description (optional)"
-              {...field("description")}
-            />
-          ) : (
-            item.description && (
-              <p className="text-sm leading-relaxed">{item.description}</p>
-            )
-          )}
-        </section>
+        {isEditMode ? (
+          <ItemFormFields
+            typeName={item.itemType.name}
+            values={editState}
+            onChange={(patch) => setEditState((s) => ({ ...s, ...patch }))}
+            file={currentFile}
+            onFileChange={setUploadedFile}
+            autoResizeDescription
+            explain={explainContext(editState.title)}
+            optimize={optimizeContext(editState.title)}
+            fileSlot={isPro === false ? filePreview : undefined}
+          />
+        ) : (
+          <>
+            <FormField label="Description">
+              {item.description && <p className="text-sm leading-relaxed">{item.description}</p>}
+            </FormField>
 
-        {/* Language (snippet/command only) — above content so highlighting follows the selection */}
-        {isEditMode && showLanguage && (
-          <section>
-            <SectionLabel>Language</SectionLabel>
-            <LanguageSelect
-              value={editState.language}
-              onChange={(val) => setEditState((s) => ({ ...s, language: val }))}
-            />
-          </section>
-        )}
-
-        {/* Content (text types) */}
-        {(isEditMode ? showContent : item.contentType === "TEXT" && item.content) && (
-          <section>
-            <SectionLabel>Content</SectionLabel>
-            {isEditMode ? (
-              isCodeType ? (
-                <CodeEditor
-                  value={editState.content}
-                  language={editState.language || undefined}
-                  onChange={(val) => setEditState((s) => ({ ...s, content: val }))}
-                  explain={explainContext(editState.title)}
-                />
-              ) : isMarkdownType ? (
-                <MarkdownEditor
-                  value={editState.content}
-                  onChange={(val) => setEditState((s) => ({ ...s, content: val }))}
-                  optimize={optimizeContext(editState.title)}
-                />
-              ) : null
-            ) : (
-              isCodeType ? (
-                <CodeEditor
-                  value={item.content ?? ""}
-                  language={item.language ?? undefined}
-                  readOnly
-                  explain={explainContext(item.title)}
-                />
-              ) : isMarkdownType ? (
-                <MarkdownEditor
-                  value={item.content ?? ""}
-                  readOnly
-                  optimize={optimizeContext(item.title)}
-                />
-              ) : null
-            )}
-          </section>
-        )}
-
-        {/* URL (link type) */}
-        {(isEditMode ? showUrl : item.contentType === "URL" && item.url) && (
-          <section>
-            <SectionLabel>URL</SectionLabel>
-            {isEditMode ? (
-              <input
-                className="w-full bg-transparent text-sm outline-none border border-border rounded-md px-2 py-1.5 focus:border-primary"
-                placeholder="https://…"
-                type="url"
-                {...field("url")}
-              />
-            ) : (
-              <a
-                href={item.url!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-3 rounded-md border p-3 transition-colors hover:bg-muted/50"
-                style={{ borderColor: item.itemType.color + "40" }}
-              >
-                <div
-                  className="rounded p-1.5 shrink-0"
-                  style={{ backgroundColor: item.itemType.color + "20" }}
-                >
-                  <ExternalLink className="w-3.5 h-3.5" style={{ color: item.itemType.color }} />
-                </div>
-                <span
-                  className="text-sm break-all leading-snug group-hover:underline"
-                  style={{ color: item.itemType.color }}
-                >
-                  {item.url}
-                </span>
-              </a>
-            )}
-          </section>
-        )}
-
-        {/* File/Image preview or info */}
-        {isFileType && (
-          <section>
-            <SectionLabel>{isImageType ? "Image" : "File"}</SectionLabel>
-            {isEditMode && isPro !== false ? (
-              <FileUpload
-                typeName={item.itemType.name as "File" | "Image"}
-                value={
-                  uploadedFile ?? (item.fileUrl
-                    ? { fileUrl: item.fileUrl, fileName: item.fileName ?? "file", fileSize: item.fileSize ?? 0 }
-                    : null)
-                }
-                onChange={setUploadedFile}
-              />
-            ) : item.fileUrl ? (
-              isImageType ? (
-                // Image preview with click-to-expand and download button
-                <div>
-                  <div
-                    className="overflow-hidden rounded-lg border border-border cursor-pointer"
-                    onClick={() => setImagePreviewOpen(true)}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.fileUrl}
-                      alt={item.title}
-                      className="w-full object-contain max-h-[400px]"
-                    />
-                  </div>
-                  <div className="flex justify-end">
-                    <a
-                      href={`/api/files/${item.id}`}
-                      download
-                      className="inline-flex items-center gap-1.5 mt-2 text-sm text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Download
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                // File info card with name, size, and download button
-                <div className="flex items-center gap-3 rounded-md border border-border p-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted">
-                    <FileIcon className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{item.fileName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.fileSize ? formatBytes(item.fileSize) : "Unknown size"}
-                    </p>
-                  </div>
-                  <a
-                    href={`/api/files/${item.id}`}
-                    download
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm cursor-pointer hover:bg-muted transition-colors shrink-0"
-                  >
-                    <Download className="h-4 w-4" />
-                    Download
-                  </a>
-                </div>
-              )
-            ) : (
-              <p className="text-sm text-muted-foreground">No file attached</p>
-            )}
-          </section>
-        )}
-
-        {/* Tags */}
-        {(isEditMode || item.tags.length > 0) && (
-          <section>
-            <SectionLabel
-              action={
-                isEditMode && (
-                  <SuggestTags
-                    title={editState.title}
-                    content={editState.content}
-                    language={editState.language}
-                    typeName={item.itemType.name}
-                    tags={editState.tags}
-                    onTagsChange={(tags) => setEditState((s) => ({ ...s, tags }))}
+            {item.contentType === "TEXT" && item.content && (
+              <FormField label="Content">
+                {isCodeType ? (
+                  <CodeEditor
+                    value={item.content}
+                    language={item.language ?? undefined}
+                    readOnly
+                    explain={explainContext(item.title)}
                   />
-                )
+                ) : isMarkdownType ? (
+                  <MarkdownEditor value={item.content} readOnly optimize={optimizeContext(item.title)} />
+                ) : null}
+              </FormField>
+            )}
+
+            {item.contentType === "URL" && item.url && (
+              <FormField label="URL">
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-3 rounded-md border p-3 transition-colors hover:bg-muted/50"
+                  style={{ borderColor: item.itemType.color + "40" }}
+                >
+                  <div
+                    className="rounded p-1.5 shrink-0"
+                    style={{ backgroundColor: item.itemType.color + "20" }}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" style={{ color: item.itemType.color }} />
+                  </div>
+                  <span
+                    className="text-sm break-all leading-snug group-hover:underline"
+                    style={{ color: item.itemType.color }}
+                  >
+                    {item.url}
+                  </span>
+                </a>
+              </FormField>
+            )}
+
+            {isFileType && <FormField label={isImageType ? "Image" : "File"}>{filePreview}</FormField>}
+
+            {item.tags.length > 0 && (
+              <FormField label="Tags">
+                <div className="flex flex-wrap gap-1.5">
+                  {item.tags.map((tag) => (
+                    <Badge key={tag.id} variant="secondary">
+                      {tag.name}
+                    </Badge>
+                  ))}
+                </div>
+              </FormField>
+            )}
+
+            {item.collections.length > 0 && (
+              <FormField
+                label={
+                  <span className="flex items-center gap-1.5">
+                    <Folder className="w-3 h-3" />
+                    Collections
+                  </span>
+                }
+              >
+                <div className="flex flex-wrap gap-1.5">
+                  {item.collections.map((c) => (
+                    <CollectionBadge key={c.id} name={c.name} color={c.color} />
+                  ))}
+                </div>
+              </FormField>
+            )}
+
+            {/* Details — created/updated dates */}
+            <FormField
+              label={
+                <span className="flex items-center gap-1.5">
+                  <Info className="w-3 h-3" />
+                  Details
+                </span>
               }
             >
-              Tags
-            </SectionLabel>
-            {isEditMode ? (
-              <TagInput
-                value={editState.tags}
-                onChange={(tags) => setEditState((s) => ({ ...s, tags }))}
-              />
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {item.tags.map((tag) => (
-                  <Badge key={tag.id} variant="secondary">
-                    {tag.name}
-                  </Badge>
-                ))}
+              <div className="space-y-1.5 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Created</span>
+                  <span>{formatDate(item.createdAt, "long")}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Updated</span>
+                  <span>{formatDate(item.updatedAt, "long")}</span>
+                </div>
               </div>
-            )}
-          </section>
-        )}
-
-        {/* Collections */}
-        {(isEditMode || item.collections.length > 0) && (
-          <section>
-            <SectionLabel>
-              <span className="flex items-center gap-1.5">
-                <Folder className="w-3 h-3" />
-                Collections
-              </span>
-            </SectionLabel>
-            {isEditMode ? (
-              <CollectionMultiSelect
-                selectedIds={editState.collectionIds}
-                onChange={(collectionIds) =>
-                  setEditState((s) => ({ ...s, collectionIds }))
-                }
-              />
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {item.collections.map((c) => (
-                  <CollectionBadge key={c.id} name={c.name} color={c.color} />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-        {/* Details — created/updated dates */}
-        {!isEditMode && (
-          <section>
-            <SectionLabel>
-              <span className="flex items-center gap-1.5">
-                <Info className="w-3 h-3" />
-                Details
-              </span>
-            </SectionLabel>
-            <div className="space-y-1.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Created</span>
-                <span>{formatDate(item.createdAt, "long")}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Updated</span>
-                <span>{formatDate(item.updatedAt, "long")}</span>
-              </div>
-            </div>
-          </section>
+            </FormField>
+          </>
         )}
       </div>
 
