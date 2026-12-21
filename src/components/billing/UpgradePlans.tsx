@@ -32,7 +32,6 @@ const PRO_FEATURES: Feature[] = [
   { label: "All item types including Files & Images", included: true },
   { label: "AI auto-tagging & summaries", included: true },
   { label: "“Explain This Code”", included: true },
-  { label: "Data export (JSON/ZIP)", included: true },
 ];
 
 function FeatureList({ features }: { features: Feature[] }) {

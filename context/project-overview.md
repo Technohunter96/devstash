@@ -63,7 +63,7 @@ Email/password and GitHub OAuth via NextAuth v5.
 - Import code from file
 - Markdown editor (text types)
 - File upload (file/image types)
-- Export data (JSON/ZIP — Pro)
+- Export data as JSON (all users; ZIP with uploaded files planned as Pro)
 - Dark mode default, light mode optional
 - Multi-collection assignment
 - View which collections an item belongs to
@@ -233,7 +233,7 @@ model Tag {
 - File & image uploads
 - AI features
 - Custom types (post-launch)
-- Export (JSON/ZIP)
+- ZIP export with uploaded files (planned)
 - Priority support
 
 > During development all users have full access. Limits enforced before launch.

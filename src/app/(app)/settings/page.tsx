@@ -8,6 +8,7 @@ import { countUserCollections } from "@/lib/db/collections";
 import AccountActionsCard from "@/components/settings/AccountActionsCard";
 import BillingCard from "@/components/settings/BillingCard";
 import EditorPreferencesCard from "@/components/settings/EditorPreferencesCard";
+import ExportDataCard from "@/components/settings/ExportDataCard";
 
 export default async function SettingsPage() {
   const session = await auth();
@@ -32,6 +33,7 @@ export default async function SettingsPage() {
         itemCount={itemCount}
         collectionCount={collectionCount}
       />
+      <ExportDataCard />
       <AccountActionsCard hasPassword={profileUser.hasPassword} />
     </div>
   );
