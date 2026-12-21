@@ -1,4 +1,5 @@
 import { resend } from "@/lib/resend";
+import { EMAIL_FROM, SUPPORT_EMAIL } from "@/lib/constants/email";
 
 export async function sendVerificationEmail(email: string, token: string) {
   if (!resend) throw new Error("RESEND_API_KEY is not set");
@@ -7,7 +8,7 @@ export async function sendVerificationEmail(email: string, token: string) {
   const verifyUrl = `${process.env.APP_URL}/verify-email?token=${token}`;
 
   const { error } = await resend.emails.send({
-    from: "onboarding@resend.dev",
+    from: EMAIL_FROM,
     to: email,
     subject: "Verify your DevStash email",
     html: `
@@ -90,6 +91,9 @@ export async function sendVerificationEmail(email: string, token: string) {
               <p style="margin:0;font-size:12px;color:#52525b;">
                 &copy; 2026 DevStash. All rights reserved.
               </p>
+              <p style="margin:8px 0 0;font-size:12px;color:#52525b;">
+                Need help? <a href="mailto:${SUPPORT_EMAIL}" style="color:#71717a;text-decoration:underline;">${SUPPORT_EMAIL}</a>
+              </p>
             </td>
           </tr>
 
@@ -115,7 +119,7 @@ export async function sendDuplicateRegistrationEmail(email: string) {
   const resetUrl = `${process.env.APP_URL}/forgot-password`;
 
   const { error } = await resend.emails.send({
-    from: "onboarding@resend.dev",
+    from: EMAIL_FROM,
     to: email,
     subject: "Someone tried to register with your DevStash account",
     html: `
@@ -199,6 +203,9 @@ export async function sendDuplicateRegistrationEmail(email: string) {
               <p style="margin:0;font-size:12px;color:#52525b;">
                 &copy; 2026 DevStash. All rights reserved.
               </p>
+              <p style="margin:8px 0 0;font-size:12px;color:#52525b;">
+                Need help? <a href="mailto:${SUPPORT_EMAIL}" style="color:#71717a;text-decoration:underline;">${SUPPORT_EMAIL}</a>
+              </p>
             </td>
           </tr>
 
@@ -223,7 +230,7 @@ export async function sendPasswordResetEmail(email: string, token: string) {
   const resetUrl = `${process.env.APP_URL}/reset-password?token=${token}`;
 
   const { error } = await resend.emails.send({
-    from: "onboarding@resend.dev",
+    from: EMAIL_FROM,
     to: email,
     subject: "Reset your DevStash password",
     html: `
@@ -305,6 +312,9 @@ export async function sendPasswordResetEmail(email: string, token: string) {
             <td align="center" style="padding-top:24px;">
               <p style="margin:0;font-size:12px;color:#52525b;">
                 &copy; 2026 DevStash. All rights reserved.
+              </p>
+              <p style="margin:8px 0 0;font-size:12px;color:#52525b;">
+                Need help? <a href="mailto:${SUPPORT_EMAIL}" style="color:#71717a;text-decoration:underline;">${SUPPORT_EMAIL}</a>
               </p>
             </td>
           </tr>
