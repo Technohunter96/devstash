@@ -36,6 +36,8 @@ const rateLimitConfigs = {
   // AI is keyed by user ID; burst limiter plus a coarse daily cap (abuse guards, not cost guards)
   ai:                  { limiter: Ratelimit.slidingWindow(20, "10 m"), prefix: "devstash:rl:ai" },
   aiDaily:             { limiter: Ratelimit.slidingWindow(200, "1 d"), prefix: "devstash:rl:ai-daily" },
+  // Export reads every item the user owns, so keep it from being used as a cheap bulk-read loop
+  export:              { limiter: Ratelimit.slidingWindow(5, "1 h"),   prefix: "devstash:rl:export" },
 } as const;
 
 export type RateLimitType = keyof typeof rateLimitConfigs;

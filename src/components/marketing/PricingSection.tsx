@@ -24,7 +24,6 @@ const PRO_FEATURES = [
   "Unlimited items & collections",
   "File & image uploads",
   "AI tagging, summaries & more",
-  "Export your data (JSON/ZIP)",
   "Priority support",
 ];
 

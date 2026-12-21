@@ -106,3 +106,4 @@ describe("canUseAI", () => {
     if (!result.allowed) expect(result.reason).toContain("Pro");
   });
 });
+

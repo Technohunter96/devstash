@@ -763,3 +763,17 @@ Not Started
 - `ItemDrawer.tsx` and `NewItemDialog.tsx` shrink by about 265 lines combined; `ItemDrawer` view mode is unchanged
 - Remaining plan from the scan (not done): split `ItemDrawer`/`Sidebar`/`AccountActionsCard`/`FileUpload`; `BillingIntervalToggle` and shared plan card; `EditorWindowBar` + `ProAiButton`; `AiSuggestButton`; `SectionHeader`; `withAlpha` color helper
 - `npm run build && npm run lint && npm test` all pass in PowerShell (278 tests); manual browser check of the 7 types, AI buttons as Pro/free and file replace not confirmed
+
+### 2026-12-21 — Data Export (JSON) Completed
+
+- Pricing, `/upgrade` and `project-overview.md` promised "Export (JSON/ZIP)" as a Pro perk while nothing was implemented; JSON export is now built and available to **every** signed-in user (GDPR access/portability, no lock-in) instead of being a paid feature — decided after discussing GDPR with the user. Spec in `context/features/export-data-spec.md`
+- `GET /api/export` (`src/app/api/export/route.ts`) — `auth()` → 401, rate limit → 429 with `Retry-After`, then a JSON attachment (`devstash-export-YYYY-MM-DD.json`, `Cache-Control: no-store`); query failures return a generic 500 without internals
+- `src/lib/export.ts` — pure `buildExportPayload` shapes rows field by field, so nothing unlisted (`fileUrl`, `userId`, Stripe fields, password, editor preferences) can leak even if a query selects more; `exportFileName`. `src/lib/db/export.ts` — `getExportData(userId)`, ownership-scoped queries; `src/types/export.ts` — versioned (`version: 1`) payload types
+- Export format: items (type name, content, url, language, file name/size only, tags as names, `collectionIds`, dates as ISO strings) plus collections; File/Image items export metadata but not the file bytes or URL
+- `export` rate limit (5 / hour per user ID) added to `src/lib/rate-limit.ts`
+- `ExportDataCard` in `/settings` — `fetch` + blob download so a 429/500 becomes a toast instead of navigating to raw JSON; filename read from `Content-Disposition`
+- Copy: "Export your data" removed from the Pro lists in homepage `PricingSection` and `/upgrade` `UpgradePlans`; `project-overview.md` now says JSON export for all users, ZIP with uploaded files planned
+- Phase 2 (ZIP with uploaded files from R2) deliberately not built: needs streaming from R2 and handling of function time limits — see the spec for cost and options
+- Intermediate Pro-only version (`canExportData`, 403 path, locked card) was implemented and then removed within the same branch; none of it is in the final code
+- Known and left as-is: payload is built in memory and returned as one response, so a very large Pro library could hit Vercel's non-streaming response size limit (~4.5 MB, verify in docs) — stream the JSON if that ever matters; without Redis the rate limit fails open; `docs/stripe-integration-plan.md` still lists export as "Not built" (historical)
+- Tests: 6 in `src/lib/export.test.ts`, 5 in `src/app/api/export/route.test.ts` (401 / 429 / per-user rate limit key / 200 headers + body / 500); `npm run build && npm run lint && npm test` all pass in PowerShell (289 tests); manual browser check of the Settings card and download not confirmed
