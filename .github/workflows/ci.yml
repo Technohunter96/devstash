@@ -25,6 +25,13 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install
         run: npm ci
+      - name: Generate Prisma client (generated file, not in git)
+        env:
+          DATABASE_URL: postgresql://user:pass@localhost:5432/db
+        run: npx prisma generate
+      - name: Next.js type definitions (generated file, not in git)
+        run: |
+          printf '/// <reference types="next" />\n/// <reference types="next/image-types/global" />\n' > next-env.d.ts
       - name: Type check
         run: npx tsc --noEmit
       - name: Lint
